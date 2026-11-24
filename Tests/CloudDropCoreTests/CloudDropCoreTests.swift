@@ -696,6 +696,102 @@ private final class Recorded<Value: Sendable>: Sendable {
         #expect(TemporaryFiles.mentioningCaptureNotSaved("rec.mov is 150 MB, video limit is 100 MB")
             == "rec.mov is 150 MB, video limit is 100 MB. Couldn't save it to Downloads.")
     }
+
+    @Test func keepingACaptureAlreadyInACaptureFolderLeavesItThere() throws {
+        let (directory, _) = try scratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let capture = TemporaryFiles.captureFolder(in: directory).appendingPathComponent("Clipboard Image.png")
+        try write("bytes", to: capture)
+
+        #expect(TemporaryFiles.keep(capture: capture, in: directory) == capture)
+        #expect(FileManager.default.fileExists(atPath: capture.path))
+    }
+}
+
+@Suite struct Pastes {
+    private let file = URL(fileURLWithPath: "/Users/me/Movies/clip.mov")
+
+    @Test func copiedFilesWinOverImageData() {
+        // Finder puts each copied file's icon on the clipboard as TIFF, alongside the file reference.
+        #expect(Paste.source(fileURLs: [file], types: ["public.file-url", "public.tiff"]) == .files([file]))
+    }
+
+    @Test func imageDataPrefersPNGThenTIFF() {
+        #expect(Paste.source(fileURLs: [], types: ["public.tiff", "public.png"]) == .image(.png))
+        #expect(Paste.source(fileURLs: [], types: ["public.utf8-plain-text", "public.tiff"]) == .image(.tiff))
+        #expect(Paste.source(fileURLs: [], types: ["public.jpeg"]) == .image(.jpeg))
+    }
+
+    @Test(arguments: [
+        [String](),
+        ["public.utf8-plain-text"],
+        // A copied image address is text, never uploaded (ADR 0010).
+        ["public.url", "public.utf8-plain-text"],
+        ["com.adobe.pdf"],
+    ])
+    func textAndOtherDataAreNothingToUpload(_ types: [String]) {
+        #expect(Paste.source(fileURLs: [], types: types) == .nothing)
+    }
+
+    @Test func filenameFollowsTheScreenshotStyle() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let date = Date(timeIntervalSince1970: 1_795_874_592) // 2026-11-28 14:03:12 UTC
+        #expect(Paste.filename(at: date, timeZone: utc) == "Clipboard Image 2026-11-28 at 14.03.12.png")
+    }
+
+    private func imageData(type: UTType, width: Int = 4, height: Int = 3) throws -> Data {
+        let context = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try #require(context.makeImage())
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    private func pngSize(_ data: Data) throws -> (type: String, width: Int, height: Int) {
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        return (CGImageSourceGetType(source) as String? ?? "",
+                properties[kCGImagePropertyPixelWidth] as? Int ?? 0, properties[kCGImagePropertyPixelHeight] as? Int ?? 0)
+    }
+
+    @Test func pngIsKeptAsIs() throws {
+        let png = try imageData(type: .png)
+        #expect(Paste.pngData(from: png, type: .png) == png)
+    }
+
+    @Test(arguments: [UTType.tiff, .jpeg])
+    func otherImageDataBecomesPNG(_ type: UTType) throws {
+        let converted = try #require(Paste.pngData(from: try imageData(type: type), type: type))
+        let info = try pngSize(converted)
+        #expect(info.type == UTType.png.identifier)
+        #expect(info.width == 4)
+        #expect(info.height == 3)
+    }
+
+    @Test(arguments: [UTType.png, .tiff])
+    func unreadableImageDataIsNil(_ type: UTType) {
+        #expect(Paste.pngData(from: Data("not an image".utf8), type: type) == nil)
+    }
+
+    @Test func imageDataIsWrittenAsACapture() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("clouddrop-tests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let png = try imageData(type: .png)
+
+        let first = try Paste.writeCapture(png, named: "Clipboard Image.png", in: directory)
+        let second = try Paste.writeCapture(png, named: "Clipboard Image.png", in: directory)
+
+        #expect(first.lastPathComponent == "Clipboard Image.png")
+        #expect(TemporaryFiles.isCapture(first))
+        #expect(first != second)
+        #expect(try Data(contentsOf: first) == png)
+    }
 }
 
 @Suite struct ShareLinks {

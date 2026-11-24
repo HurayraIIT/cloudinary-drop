@@ -5,7 +5,7 @@ CloudDrop does one thing: it turns image and video files dropped on its icon int
 - Cloudinary transformations, except that HEIC links are delivered as JPEG and the Link History's image thumbnails ([ADR 0006](0006-link-history-from-cloudinary.md)). Compressing videos on the Mac before uploading isn't a Cloudinary transformation, and is in scope since [ADR 0008](0008-compress-videos-before-upload.md)
 - any other cloud service
 - Link History written to disk (it's fetched from Cloudinary instead, see ADR 0006)
-- browser drags, clipboard images and non-media files
+- browser drags (including a copied image address) and non-media files. Clipboard images were here too until [ADR 0010](0010-paste-from-the-clipboard.md) brought Paste in scope
 - auto-update
 - a Dock icon
 - retrying failed Uploads

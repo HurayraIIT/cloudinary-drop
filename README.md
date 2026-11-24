@@ -78,31 +78,34 @@ It's on by default. Toggle it from the menu's **Settings** submenu.
 
 **Drag image or video files onto the cloud icon.** Files from Finder, file promises (Photos, Mail), and floating screenshot or screen recording thumbnails ([Captures](#limits-and-naming)) all work.
 
+**Or Paste from the clipboard:** click the icon, then choose **Upload from Clipboard** or press **⌘V**. Files copied in Finder (⌘C) upload just like a Drop, which is the way to Paste a video. Otherwise image data on the clipboard, such as a ⌃⇧⌘4 screenshot or an image copied with "Copy Image", is uploaded as `Clipboard Image <date> at <time>.png`. Copied files win when the clipboard holds both. Text, including a copied image address, is never uploaded: the command is greyed out and ⌘V beeps.
+
 For each file:
 1. The icon shows upload progress: `↑ 42%`.
 2. The **Share Link** is copied to the clipboard and opens in your default browser. Turn off **Settings ▸ Open Share Links in Browser** to only copy it.
 3. The icon shows ✓ for 2 seconds, or ✗ if something went wrong.
 
-Drop several files and they upload **one at a time, in order**. Each one opens its own browser tab (unless you've turned that off), and the clipboard ends up holding the **last** link. Dropping more files while an upload is running adds them to the end of the queue. Files from Photos or Mail keep their place even if they take a while to arrive, and anything dropped after them waits its turn. If one file fails, the rest still upload.
+Drop several files and they upload **one at a time, in order**. Each one opens its own browser tab (unless you've turned that off), and the clipboard ends up holding the **last** link. Dropping or Pasting more files while an upload is running adds them to the end of the queue. Files from Photos or Mail keep their place even if they take a while to arrive, and anything dropped after them waits its turn. If one file fails, the rest still upload.
 
 ### The menu
 
-The popover has an opaque background in light and dark appearances. Set Cloudinary URL…, Settings and Quit highlight on hover; Usage stays unhighlighted.
+The popover has an opaque background in light and dark appearances. Upload from Clipboard, Set Cloudinary URL…, Settings and Quit highlight on hover; Usage stays unhighlighted.
 
 Click the icon to see:
 
 | Item | What it does |
 |---|---|
-| ⚠︎ *error* | The full Last Error from your most recent Drop or Delete, or Captures saved to Downloads at launch. Long messages wrap and expand the popover; an error taller than the available screen scrolls without being cut off. There is no tooltip. It clears when you drop or delete something new |
+| ⚠︎ *error* | The full Last Error from your most recent Drop, Paste or Delete, or Captures saved to Downloads at launch. Long messages wrap and expand the popover; an error taller than the available screen scrolls without being cut off. There is no tooltip. It clears when you drop, paste or delete something new |
 | Link History | The 50 newest Uploads in your Cloudinary account's `clouddrop` folder, **from either Mac**, newest first. The 420 pt popover shows seven rows at a time; scroll to see older entries while Usage and commands stay visible. Each row shows a thumbnail (a film icon for videos), the filename, then the file size and time beneath it, and **Copy**, **Open in Browser** and **Delete** buttons. Long filenames shorten in the middle. Clicking the row or pressing Return copies its Share Link and flashes ✓. Open opens without copying; Delete asks first. Every row action closes the popover. Hover for the Share Link, full date and size. Refreshes run in the background when you open it, at most every 30 seconds. Your own Uploads appear immediately. Updates preserve your position while open; reopening starts at the newest entry |
 | Couldn't refresh Link History | The last refresh failed, for example because you're offline, and the list may be out of date. Hover for the reason |
 | Link History paused until 03:00 PM | Cloudinary's hourly API limit (500 calls, shared by both Macs) was reached. Refreshes resume at that time; uploads aren't affected |
 | `1,210 images · 26 videos · 636 MB · 12% of credits` | A bar chart icon precedes your **whole account's** Usage, not just CloudDrop's uploads: how many images and videos it holds, how much storage they use (`1.3 GB` from 1000 MB up), and the percentage of your credit allowance used, reported directly by Cloudinary. Changes to the allowance are reflected automatically. The Free plan has no storage limit of its own; storage, bandwidth and transformations all spend the same credits. Cloudinary updates storage and credits once a day; CloudDrop checks for an update when the menu opens, at most hourly. Hidden until the first fetch works, or if the key can't read it |
+| Upload from Clipboard ⌘V | Paste: uploads the files copied in Finder, or else the image on the clipboard. Greyed out when the clipboard holds only text. The popover closes and the icon shows progress |
 | Set Cloudinary URL… | Paste or replace the Cloudinary URL |
 | Settings ▸ | A gear icon precedes **Settings**. Holds **Open Share Links in Browser**, **Compress Videos** with its Quality Levels, and **Launch at Login**, each saved on this Mac. See below |
 | Quit CloudDrop | Quits immediately. Any running uploads stop, and unfinished Captures are saved to Downloads |
 
-Use arrow keys to select a Link History entry, Return to copy, Tab to reach buttons and commands, and Escape or an outside click to close. **⌘,** opens the Cloudinary URL field. Image thumbnails load only for visible rows and two following rows, with at most two requests at once. The list and thumbnails stay in memory only.
+Use arrow keys to select a Link History entry, Return to copy, Tab to reach buttons and commands, and Escape or an outside click to close. **⌘V** Pastes from the clipboard, and **⌘,** opens the Cloudinary URL field. Image thumbnails load only for visible rows and two following rows, with at most two requests at once. The list and thumbnails stay in memory only.
 
 The **Settings** submenu:
 
@@ -131,9 +134,9 @@ The **Settings** submenu:
 |---|---|
 | Accepted | Images (PNG, JPEG, HEIC, GIF, WebP, …) and videos (MOV, MP4, …) |
 | Refused | Everything else (PDFs, zips, folders), and files whose size can't be read |
-| Not supported | Dragging from a browser. It may work when the browser hands over a real file, but it isn't guaranteed |
+| Not supported | Dragging from a browser, or Pasting a copied image address. Dragging may work when the browser hands over a real file, but it isn't guaranteed; "Copy Image" and then a Paste does work |
 | Size limits | Images up to **10 MB**, videos up to **100 MB** (Cloudinary Free plan). Larger files are refused before uploading, with the size shown. The size is checked again when a file's turn comes, so one that grew while it waited is refused too. While Compress Videos is on, a video's limit applies to its compressed file |
-| Captures | A screenshot or recording dropped straight from its floating thumbnail exists nowhere else. If it isn't uploaded (refused, failed, no Cloudinary URL yet, or CloudDrop quit first), it's saved to your **Downloads** folder as `cd-<name>`, and the menu says so. If it can't be saved there (no permission for Downloads, or a full disk), the menu says "Couldn't save it to Downloads", and CloudDrop keeps it and tries again when it quits and at the next launch. Other files are never moved or deleted |
+| Captures | A screenshot or recording dropped straight from its floating thumbnail exists nowhere else, and neither does pasted image data once the next Share Link replaces it on the clipboard. If it isn't uploaded (refused, failed, no Cloudinary URL yet, or CloudDrop quit first), it's saved to your **Downloads** folder as `cd-<name>`, and the menu says so. If it can't be saved there (no permission for Downloads, or a full disk), the menu says "Couldn't save it to Downloads", and CloudDrop keeps it and tries again when it quits and at the next launch. Other files are never moved or deleted |
 
 Files dragged from apps such as Photos or Mail arrive as file promises into their own temporary folders and are deleted after uploading; because the original still exists in the source app, they are not saved to Downloads if refused or failed. Files dragged from Finder or other folders are never moved or deleted.
 
@@ -286,13 +289,14 @@ Sources/
   CloudDropCore/   Pure logic, unit-tested: Cloudinary URL parsing, naming,
                    signing, size limits, Share Links, the upload request,
                    the Link History search, Deletes, Usage, temporary file and Capture handling,
+                   what a Paste takes from the clipboard,
                    video Compression (ffmpeg arguments, progress, messages)
   CloudDrop/       The AppKit app: menu bar icon and drops, Upload Queue,
                    Link History, Usage line, menu, settings window, Keychain, Launch at Login,
                    the Settings submenu (Open Share Links in Browser, Compress Videos)
 Tests/             Swift Testing unit tests for CloudDropCore
 Resources/         Info.plist (menu-bar-only, bundle id com.hurayraiit.clouddrop)
-CONTEXT.md         Glossary: Drop, Media File, Capture, Size Limit, Upload, Share Link, …
+CONTEXT.md         Glossary: Drop, Paste, Media File, Capture, Size Limit, Upload, Share Link, …
 docs/adr/          Architecture decisions and what's deliberately out of scope
 ```
 
@@ -310,6 +314,7 @@ docs/adr/          Architecture decisions and what's deliberately out of scope
   - 0007: deleting from the recent links
   - 0008: compressing videos before uploading
   - 0009: a scrollable Link History in an AppKit popover
+  - 0010: Paste from the clipboard
 
   Read these before adding features.
 
@@ -327,6 +332,14 @@ Drag-and-drop, the Keychain and the menu aren't covered by `make test`. After ch
 - [ ] An image link looks like `…/<cloud>/d/k3f9x2ab.png` and a video link like `…/<cloud>/video/upload/d/k3f9x2ab.mov`, with no `v…` version.
 - [ ] In the Cloudinary console, a new upload is in the `clouddrop` folder and shows its original filename.
 - [ ] Dropping the floating screenshot thumbnail works like a PNG.
+- [ ] After ⌃⇧⌘4, opening the menu and pressing ⌘V uploads `Clipboard Image <date> at <time>.png`, closes the popover, flashes ✓, and leaves the Share Link on the clipboard.
+- [ ] Copying a MOV in Finder (⌘C), then Upload from Clipboard, compresses and uploads it under its own filename, not its icon.
+- [ ] Copying 3 images in Finder and Pasting uploads them in order, and the clipboard holds the last link.
+- [ ] "Copy Image" in Safari and in Chrome, then ⌘V in the menu, uploads a PNG that displays in the browser. So does ⌘C on an image open in Preview (TIFF on the clipboard).
+- [ ] With only text on the clipboard (or a copied image address), Upload from Clipboard is greyed out, doesn't highlight on hover, and ⌘V beeps without closing the menu or clearing the Last Error.
+- [ ] Copying a PDF in Finder and Pasting refuses it with "isn't an image or video".
+- [ ] Before any URL is saved, Pasting a screenshot saves it to Downloads as `cd-Clipboard Image …png` and opens the settings window.
+- [ ] Pasting a screenshot behind a long video, then quitting before its turn, saves it to Downloads (the next launch reports it if the quit didn't).
 - [ ] A HEIC photo's link ends in `.jpg` and displays in Chrome.
 - [ ] A screen recording (`.mov`, 10–100 MB) uploads and plays in the browser.
 - [ ] With Compress Videos on, a Retina screen recording over 100 MB shows ↘↖ `n%`, then ↑ `n%`, then ✓. Its link ends in `.mp4`, plays at 1920 wide, and the recent links show `<name>.mp4` with the compressed size. The original in Finder is unchanged.

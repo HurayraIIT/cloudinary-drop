@@ -1,6 +1,6 @@
 # CloudDrop
 
-A personal macOS menu bar app that turns images and videos dropped on its icon into public Cloudinary links. Single user, single Cloudinary account, never distributed.
+A personal macOS menu bar app that turns images and videos dropped on its icon, or pasted from the clipboard, into public Cloudinary links. Single user, single Cloudinary account, never distributed.
 
 ## Language
 
@@ -10,13 +10,17 @@ A personal macOS menu bar app that turns images and videos dropped on its icon i
 One drag-and-drop gesture onto the menu bar icon, carrying one or more files.
 _Avoid_: Drag, import, batch
 
+**Paste**:
+Choosing Upload from Clipboard in the menu, or pressing ⌘V while it's open, to upload what the clipboard holds: files copied in Finder, or else image data copied with no file behind it, such as a screenshot taken to the clipboard. Text, including a copied image address, is never uploaded.
+_Avoid_: Clipboard upload, import
+
 **Media File**:
-A file in a Drop that is an image or a video and fits the account's Size Limit once it's ready to upload, which for a video means after any Compression. Anything else in a Drop is refused.
+A file in a Drop or Paste that is an image or a video and fits the account's Size Limit once it's ready to upload, which for a video means after any Compression. Anything else in a Drop is refused.
 _Avoid_: Asset, attachment, item
 
 **Capture**:
-A screenshot or screen recording dropped straight from its floating thumbnail, before macOS has saved it anywhere, so CloudDrop holds the only copy. A Capture that isn't uploaded is saved to Downloads instead of being lost.
-_Avoid_: Temporary file, floating thumbnail, screen grab
+An image or recording that CloudDrop holds the only copy of: a screenshot or screen recording dropped straight from its floating thumbnail before macOS has saved it anywhere, or image data from a Paste, which the next Share Link replaces on the clipboard. A Capture that isn't uploaded is saved to Downloads instead of being lost.
+_Avoid_: Temporary file, floating thumbnail, screen grab, pasted image
 
 **Size Limit**:
 The largest file the Cloudinary account accepts: one limit for images and a larger one for videos.
@@ -35,7 +39,7 @@ Sending one Media File to Cloudinary.
 _Avoid_: Sync, push
 
 **Upload Queue**:
-The Media Files waiting to be uploaded, sent one at a time in the order they were dropped. A new Drop joins the end of the queue, and a failed Upload does not stop the ones after it.
+The Media Files waiting to be uploaded, sent one at a time in the order they were dropped. A new Drop or Paste joins the end of the queue, and a failed Upload does not stop the ones after it.
 _Avoid_: Batch, job list
 
 **Share Link**:
@@ -57,7 +61,7 @@ The whole account's image and video counts, its stored bytes, and the share of t
 _Avoid_: Quota, stats, storage, account info
 
 **Last Error**:
-The most recent failure message (a refused file, a failed Upload or Delete, Captures saved to Downloads, or a Cloudinary URL that couldn't be read), shown in the menu. It clears when the next Drop or Delete begins.
+The most recent failure message (a refused file, a failed Upload or Delete, Captures saved to Downloads, or a Cloudinary URL that couldn't be read), shown in the menu. It clears when the next Drop, Paste or Delete begins.
 _Avoid_: Error log
 
 ### Setup

@@ -13,6 +13,7 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
     private let divider = NSBox()
     private let quitDivider = NSBox()
     private let errorScroll = NSScrollView()
+    private let pasteButton = CommandButton(title: "Upload from Clipboard", shortcut: "⌘V")
     private let urlButton = CommandButton(title: "Set Cloudinary URL…", shortcut: "⌘,")
     private let settingsButton = CommandButton(title: "Settings", symbol: "gearshape", shortcut: "›")
     private let quitButton = CommandButton(title: "Quit CloudDrop", shortcut: "⌘Q")
@@ -33,12 +34,14 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
     var onDelete: (HistoryEntry) -> Void = { _ in }
     var onDismiss: () -> Void = {}
     var onCloudinaryURL: () -> Void = {}
+    var onPaste: () -> Void = {}
     var onSettings: (NSView) -> Void = { _ in }
     var onResize: (NSSize) -> Void = { _ in }
 
     override func loadView() {
         let root = PopoverView(frame: NSRect(x: 0, y: 0, width: HistoryRowView.width, height: 450))
         root.onCloudinaryURL = { [weak self] in self?.onCloudinaryURL() }
+        root.onPaste = { [weak self] in self?.onPaste() }
         root.onDismiss = { [weak self] in self?.onDismiss() }
         view = root
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("History"))
@@ -84,13 +87,14 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
         problemLabel.lineBreakMode = .byTruncatingTail
         divider.boxType = .separator
         quitDivider.boxType = .separator
+        pasteButton.onClick = { [weak self] in self?.onPaste() }
         urlButton.onClick = { [weak self] in self?.onCloudinaryURL() }
         settingsButton.onClick = { [weak self] in
             guard let self else { return }
             onSettings(settingsButton)
         }
         quitButton.onClick = { NSApp.terminate(nil) }
-        for command in [urlButton, settingsButton, quitButton] {
+        for command in [pasteButton, urlButton, settingsButton, quitButton] {
             command.onHoverChanged = { [weak self, weak command] hovered in
                 guard let self, let command else { return }
                 if hovered {
@@ -101,13 +105,13 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
                 }
             }
         }
-        for child in [errorScroll, heading, count, scroll, empty, problemLabel, divider, urlButton, settingsButton, quitDivider, quitButton] {
+        for child in [errorScroll, heading, count, scroll, empty, problemLabel, divider, pasteButton, urlButton, settingsButton, quitDivider, quitButton] {
             root.addSubview(child)
         }
     }
 
     func update(entries newEntries: [HistoryEntry], isLoading: Bool, problem: RefreshStatus.Problem?,
-                usage: String?, lastError: String?) {
+                usage: String?, lastError: String?, canPaste: Bool) {
         loadViewIfNeeded()
         isUpdating = true
         let oldEntries = entries
@@ -135,6 +139,7 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
             problemLabel.toolTip = nil
         }
         problemLabel.isHidden = !hasProblem
+        pasteButton.isEnabled = canPaste
         if lastError != shownError {
             shownError = lastError
             errorScroll.documentView = lastError.map { LastErrorRowView(message: $0) }
@@ -185,7 +190,7 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
 
     func endBrowsing() {
         isBrowsing = false
-        for command in [urlButton, settingsButton, quitButton] { command.clearHover() }
+        for command in [pasteButton, urlButton, settingsButton, quitButton] { command.clearHover() }
         onVisibleEntries([])
     }
 
@@ -199,7 +204,7 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
     private func layoutContent() {
         let width = HistoryRowView.width
         let historyHeight = min(HistoryRowView.height * 7, max(HistoryRowView.height, maximumHeight - 180))
-        let normalHeight = 39 + historyHeight + (hasProblem ? 24 : 0) + 9 + (usageView == nil ? 0 : 30) + 52 + 8 + 26 + 8
+        let normalHeight = 39 + historyHeight + (hasProblem ? 24 : 0) + 9 + (usageView == nil ? 0 : 30) + 78 + 8 + 26 + 8
         let errorHeight = min(errorScroll.documentView?.frame.height ?? 0, max(0, maximumHeight - normalHeight - 8))
         let errorSpace = shownError == nil ? 0 : errorHeight + 8
         var y: CGFloat = errorSpace
@@ -223,9 +228,10 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
             usageView.frame = NSRect(x: 0, y: y, width: width, height: 30)
             y += 30
         }
-        urlButton.frame = NSRect(x: 6, y: y, width: width - 12, height: 26)
-        settingsButton.frame = NSRect(x: 6, y: y + 26, width: width - 12, height: 26)
-        y += 52
+        pasteButton.frame = NSRect(x: 6, y: y, width: width - 12, height: 26)
+        urlButton.frame = NSRect(x: 6, y: y + 26, width: width - 12, height: 26)
+        settingsButton.frame = NSRect(x: 6, y: y + 52, width: width - 12, height: 26)
+        y += 78
         quitDivider.frame = NSRect(x: 14, y: y + 4, width: width - 28, height: 1)
         y += 8
         quitButton.frame = NSRect(x: 6, y: y, width: width - 12, height: 26)
@@ -279,7 +285,7 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
 
     func tableViewSelectionDidChange(_ notification: Notification) {
         if table.selectedRow >= 0 {
-            for command in [urlButton, settingsButton, quitButton] { command.clearHover() }
+            for command in [pasteButton, urlButton, settingsButton, quitButton] { command.clearHover() }
         }
         updateHighlights()
     }
@@ -294,7 +300,7 @@ final class HistoryPopoverController: NSViewController, NSTableViewDataSource, N
     }
 
     private func updateKeyViews() {
-        let controls: [NSView] = [table] + (selectedCell?.actionButtons ?? []) + [urlButton, settingsButton, quitButton]
+        let controls: [NSView] = [table] + (selectedCell?.actionButtons ?? []) + [pasteButton, urlButton, settingsButton, quitButton]
         for (index, control) in controls.enumerated() {
             control.nextKeyView = controls[(index + 1) % controls.count]
         }
@@ -336,25 +342,36 @@ private final class HistoryTableView: NSTableView {
 @MainActor
 private final class PopoverView: NSView {
     var onCloudinaryURL: () -> Void = {}
+    var onPaste: () -> Void = {}
     var onDismiss: () -> Void = {}
     override var isFlipped: Bool { true }
     override func cancelOperation(_ sender: Any?) { onDismiss() }
 
+    /// ⌘V Pastes even when the Upload from Clipboard command is disabled, so that an empty clipboard beeps.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-           event.charactersIgnoringModifiers == "," {
-            onCloudinaryURL()
-            return true
+        guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command else {
+            return super.performKeyEquivalent(with: event)
         }
-        return super.performKeyEquivalent(with: event)
+        switch event.charactersIgnoringModifiers {
+        case ",": onCloudinaryURL()
+        case "v": onPaste()
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
     }
 }
 
 /// A full-width native button with the same icon and title insets as the Usage line.
 @MainActor
 private final class CommandButton: NSButton {
-    override var acceptsFirstResponder: Bool { true }
-    override var canBecomeKeyView: Bool { true }
+    override var acceptsFirstResponder: Bool { isEnabled }
+    override var canBecomeKeyView: Bool { isEnabled }
+    override var isEnabled: Bool {
+        didSet {
+            if !isEnabled { isHovered = false }
+            updateColors()
+        }
+    }
     private let label: NSTextField
     private let shortcutLabel: NSTextField
     private let icon = NSImageView()
@@ -405,7 +422,7 @@ private final class CommandButton: NSButton {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
     override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
-    override func mouseEntered(with event: NSEvent) { isHovered = true }
+    override func mouseEntered(with event: NSEvent) { isHovered = isEnabled }
     override func mouseExited(with event: NSEvent) { isHovered = false }
 
     func clearHover() { isHovered = false }
@@ -425,9 +442,9 @@ private final class CommandButton: NSButton {
 
     private func updateColors() {
         let highlighted = isHovered || cell?.isHighlighted == true
-        label.textColor = highlighted ? .selectedMenuItemTextColor : .labelColor
-        shortcutLabel.textColor = highlighted ? .selectedMenuItemTextColor : .secondaryLabelColor
-        icon.contentTintColor = highlighted ? .selectedMenuItemTextColor : .labelColor
+        label.textColor = highlighted ? .selectedMenuItemTextColor : isEnabled ? .labelColor : .disabledControlTextColor
+        shortcutLabel.textColor = highlighted ? .selectedMenuItemTextColor : isEnabled ? .secondaryLabelColor : .disabledControlTextColor
+        icon.contentTintColor = highlighted ? .selectedMenuItemTextColor : isEnabled ? .labelColor : .disabledControlTextColor
     }
 
     override func keyDown(with event: NSEvent) {

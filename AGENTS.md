@@ -14,7 +14,7 @@ CloudDrop is a **personal** macOS menu bar app. The user drops image or video fi
 
 | File | Why |
 |---|---|
-| [CONTEXT.md](CONTEXT.md) | **The glossary.** Drop, Media File, Capture, Size Limit, Compression, Quality Level, Upload, Upload Queue, Share Link, Link History, Delete, Usage, Last Error, Cloudinary URL. Use these exact terms in code, comments, UI text and commits, and avoid the synonyms it lists under *Avoid* |
+| [CONTEXT.md](CONTEXT.md) | **The glossary.** Drop, Paste, Media File, Capture, Size Limit, Compression, Quality Level, Upload, Upload Queue, Share Link, Link History, Delete, Usage, Last Error, Cloudinary URL. Use these exact terms in code, comments, UI text and commits, and avoid the synonyms it lists under *Avoid* |
 | [docs/adr/](docs/adr/) | **Why things are the way they are.** Don't "fix" anything an ADR explains without discussing it with the user first |
 | [README.md](README.md) | Behaviour as the user sees it, plus the manual test checklist |
 
@@ -29,6 +29,7 @@ The ADRs:
 - **0008:** videos are compressed on the Mac with the user's Homebrew ffmpeg (libx264) before uploading, and the Size Limit is checked afterwards. The menu has a Compress Videos toggle and three Quality Levels (CRF 22/24/26). Apple's encoder, slower presets, native resolution and retrying at lower quality were rejected.
 
 - **0009:** a native AppKit popover retains 50 Link History entries in a scrolling table, with fixed footer commands and two-line rows.
+- **0010:** Paste: Upload from Clipboard in the footer and ⌘V in the popover upload copied Finder files, or else clipboard image data as a PNG that counts as a Capture. Global hotkeys and copied image addresses were rejected.
 
 `CONTEXT.md` is a glossary **only**: no implementation details. Add an ADR only for decisions that are hard to reverse, would surprise a future reader, **and** came from a real trade-off. Use the next number (`0010-…`) and keep it to a paragraph or two.
 
@@ -72,6 +73,7 @@ Sources/
     ShareLink.swift               Share Link from public_id + format (root path for images, no version, HEIC/HEIF → .jpg); MenuText.truncateMiddle and fileSize
     Thumbnail.swift               Square, centre-cropped image thumbnail for the Link History via ImageIO (decodes small, never the whole file); the Cloudinary thumbnail URL and decoding it
     HistorySearch.swift           HistoryEntry; the Search API request for the Link History, reading its answer (403, rate limit), merging this Mac's unconfirmed Uploads and hiding Deleted ones; RefreshStatus (the rate-limit pause, kept apart from failures); HistoryTime labels
+    Paste.swift                   What a Paste takes from the clipboard (copied files win over image data; PNG, then TIFF, then any image), the `Clipboard Image <date> at <time>.png` name, converting image data to PNG, writing it as a Capture
     TemporaryFiles.swift          Names the multipart bodies, Drop folders and capture folders in $TMPDIR; isCapture; keep(capture:) moves one out of TemporaryItems; saves Captures to Downloads as `cd-<name>`; removeLeftovers() sweeps the rest, saves leftover Captures and keeps any it couldn't save
     Uploader.swift                Signing, the streamed multipart upload with progress (stopping past the Size Limit), reading the response, verify() (ping + upload-permission probe)
     UploadOrder.swift             The Upload Queue's order: places reserved for promised files at Drop time, with the CompressionSetting read then
@@ -84,7 +86,7 @@ Sources/
   CloudDrop/                      Executable target: the AppKit app. Not unit-tested; use the manual checklist
     main.swift                    NSApplication with the .accessory activation policy
     AppDelegate.swift             Installs a hidden main menu (needed for ⌘V/⌘C in text fields), login item, StatusController; sweeps temp files at launch and quit
-    StatusController.swift        NSStatusItem, drag destination, icon states, popover, native Settings menu, settings window
+    StatusController.swift        NSStatusItem, drag destination, Pastes, icon states, popover, native Settings menu, settings window
     HistoryPopoverController.swift  Scrollable reusable table, viewport and selection preservation, keyboard actions, fixed footer
     PopoverBackgroundController.swift  Opaque background across the native popover, with content inside its safe area
     HistoryRowView.swift          Reusable 40 pt table row: 28 pt thumbnail, filename above size and time, Copy, Open and Delete buttons
@@ -187,7 +189,7 @@ These are decisions the user made during design. Changing any of them needs thei
 
 **Menu bar popover** ([ADR 0009](docs/adr/0009-scrollable-link-history-popover.md))
 - The background is opaque in light and dark appearances, including the native popover's edges and arrow. Command rows highlight on hover with the same rounded accent background as Link History; hovering a command clears the table selection. Usage and Last Error never highlight.
-- **The Last Error clears when the next Drop or Delete begins**, not when an Upload next succeeds. Otherwise a refusal in a mixed Drop would vanish before the user saw it.
+- **The Last Error clears when the next Drop, Paste or Delete begins**, not when an Upload next succeeds. Otherwise a refusal in a mixed Drop would vanish before the user saw it.
   - Its warning icon precedes the full message, wrapped within the 420 pt popover. The popover grows for a long error; an error taller than the available screen scrolls without truncation. It never highlights and has no tooltip.
 - **The Link History comes from Cloudinary** ([ADR 0006](docs/adr/0006-link-history-from-cloudinary.md)): the 50 newest assets in `asset_folder=clouddrop`, from either Mac, newest first by `created_at`.
   - It's held in memory only, thumbnails included; nothing is written to disk. That's why `HistorySearch` uses an ephemeral session.
@@ -202,8 +204,9 @@ These are decisions the user made during design. Changing any of them needs thei
   - The filename is shortened in the middle to the width that's left (`.byTruncatingMiddle`), not to a character count.
   - Clicking the row or Copy copies the link (and does **not** open it). Open opens it without copying. Every row action closes the popover, and a copy flashes ✓.
   - Delete (`trash`, after Open with a 10 pt gap) asks first in an alert naming the file, with Cancel as the default button. It works on any row, from either Mac and in either public_id shape. It never touches the clipboard, even if it holds the Deleted Share Link ([ADR 0007](docs/adr/0007-delete-from-the-link-history.md)).
-  - The table selects on hover and arrow keys, draws a rounded highlight, and Return copies the selected entry. Tab reaches buttons and commands. Escape or an outside click closes the popover; ⌘, opens the Cloudinary URL field.
+  - The table selects on hover and arrow keys, draws a rounded highlight, and Return copies the selected entry. Tab reaches buttons and commands. Escape or an outside click closes the popover; ⌘V Pastes and ⌘, opens the Cloudinary URL field.
   - The buttons are always visible: grey normally, white on the highlighted row (an accent colour would vanish on the accent-coloured highlight).
+- **Upload from Clipboard** (`⌘V`) is the first footer command, above Set Cloudinary URL… ([ADR 0010](docs/adr/0010-paste-from-the-clipboard.md)). It's disabled (grey, no hover highlight, skipped by Tab) while the clipboard holds no copied files and no image data, checked each time the popover updates. ⌘V still reaches it then, and beeps. A Paste closes the popover; the pasted PNG is written straight into a capture folder, so the Upload Queue treats it as a Capture.
 - **The Settings submenu** (`Settings ▸`, with a `gearshape` icon, after Set Cloudinary URL…) holds every setting but the Cloudinary URL, as native checkmark items in three groups split by separators: `Open Share Links in Browser`, then the compression section, then `Launch at Login`. Its native menu items are built each time it opens. Popover updates wait until it closes, so it does not vanish under the pointer.
 - **The compression section**:
   - `Compress Videos` with a checkmark, then three indented checkmark items, shown only while it's on: `CRF 22 · Best quality`, `CRF 24`, `CRF 26 · Smallest files`.

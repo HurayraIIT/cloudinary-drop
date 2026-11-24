@@ -67,8 +67,8 @@ final class UploadQueue {
     /// Counts compressions and Uploads, so progress arriving late from a finished one is ignored.
     private var stepNumber = 0
 
-    /// A new Drop clears the Last Error from the previous one.
-    func beginDrop() {
+    /// A new Drop or Paste clears the Last Error from the previous one.
+    func beginDropOrPaste() {
         lastError = nil
         onEvent(.changed)
     }
@@ -152,7 +152,7 @@ final class UploadQueue {
         onEvent(.succeeded)
     }
 
-    /// Deletes a Link History entry from Cloudinary. It runs at once, alongside any Upload, and like a Drop it
+    /// Deletes a Link History entry from Cloudinary. It runs at once, alongside any Upload, and like a Drop or Paste it
     /// clears the Last Error when it begins.
     func delete(_ entry: HistoryEntry) {
         let credentials: CloudinaryCredentials

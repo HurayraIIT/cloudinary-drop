@@ -2,7 +2,7 @@ import AppKit
 import CloudDropCore
 import UniformTypeIdentifiers
 
-/// Owns the menu bar icon: it receives Drops, shows the icon states and presents the Link History.
+/// Owns the menu bar icon: it receives Drops and Pastes, shows the icon states and presents the Link History.
 @MainActor
 final class StatusController: NSObject, NSWindowDelegate, NSDraggingDestination, NSMenuDelegate, NSPopoverDelegate {
     private enum Flash { case success, failure }
@@ -56,6 +56,7 @@ final class StatusController: NSObject, NSWindowDelegate, NSDraggingDestination,
         content.onDismiss = { [weak self] in self?.popover.performClose(nil) }
         content.onCloudinaryURL = { [weak self] in self?.showSettings() }
         content.onSettings = { [weak self] button in self?.showSettingsMenu(from: button) }
+        content.onPaste = { [weak self] in self?.paste() }
         content.onResize = { [weak self] size in self?.popover.contentSize = size }
         statusItem.button?.imagePosition = .imageLeft
 
@@ -100,7 +101,7 @@ final class StatusController: NSObject, NSWindowDelegate, NSDraggingDestination,
 
     /// Read once and cached. The first read happens at launch, for the Link History, so after a rebuild
     /// the Keychain prompt appears when the new build starts. A failed read is only tried again by the
-    /// next Drop, so choosing Deny doesn't bring the prompt back on every click of the icon.
+    /// next Drop or Paste, so choosing Deny doesn't bring the prompt back on every click of the icon.
     private func credentials() throws(CredentialsError) -> CloudinaryCredentials {
         if storedCredentials == nil { readCredentials() }
         guard let credentials = try storedCredentials?.get() else { throw .notSet }
@@ -151,9 +152,21 @@ final class StatusController: NSObject, NSWindowDelegate, NSDraggingDestination,
     func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         statusItem.button?.highlight(false)
         let pasteboard = sender.draggingPasteboard
-        queue.beginDrop()
+        queue.beginDropOrPaste()
         let fileURLs = Self.fileURLs(in: pasteboard)
+        guard hasCredentials(savingCaptures: fileURLs) else { return true }
 
+        if !fileURLs.isEmpty {
+            fileURLs.forEach { queue.add(fileURL: $0) }
+        } else {
+            receive(Self.promises(in: pasteboard))
+        }
+        return true
+    }
+
+    /// Reads the Keychain again after a failed read, since a Drop or Paste is the one place that retries it. Without a
+    /// Cloudinary URL the files are refused, and the settings window opens when none is saved.
+    private func hasCredentials(savingCaptures fileURLs: [URL]) -> Bool {
         if case .failure = storedCredentials {
             readCredentials()
             if case .success = storedCredentials {
@@ -173,15 +186,52 @@ final class StatusController: NSObject, NSWindowDelegate, NSDraggingDestination,
             if saved.count < captures.count { message = TemporaryFiles.mentioningCaptureNotSaved(message) }
             queue.refuse(message)
             if case .notSet = error { showSettings() }
-            return true
-        }
-
-        if !fileURLs.isEmpty {
-            fileURLs.forEach { queue.add(fileURL: $0) }
-        } else {
-            receive(Self.promises(in: pasteboard))
+            return false
         }
         return true
+    }
+
+    // MARK: Pastes
+
+    private static func pasteSource(in pasteboard: NSPasteboard) -> Paste.Source {
+        Paste.source(fileURLs: fileURLs(in: pasteboard), types: (pasteboard.types ?? []).map(\.rawValue))
+    }
+
+    /// Uploads what the clipboard holds (ADR 0010): copied files like a Drop, or else image data written to a PNG
+    /// Capture. With nothing to upload it only beeps, leaving the popover and the Last Error as they were.
+    private func paste() {
+        let pasteboard = NSPasteboard.general
+        let source = Self.pasteSource(in: pasteboard)
+        if source == .nothing {
+            NSSound.beep()
+            return
+        }
+        popover.performClose(nil)
+        queue.beginDropOrPaste()
+        switch source {
+        case .nothing:
+            break
+        case let .files(fileURLs):
+            guard hasCredentials(savingCaptures: fileURLs) else { return }
+            fileURLs.forEach { queue.add(fileURL: $0) }
+        case let .image(type):
+            guard let data = pasteboard.data(forType: NSPasteboard.PasteboardType(type.identifier)),
+                  let png = Paste.pngData(from: data, type: type)
+            else {
+                queue.refuse(Paste.unreadableImageMessage)
+                return
+            }
+            let capture: URL
+            do {
+                capture = try Paste.writeCapture(png, named: Paste.filename(at: .now))
+            } catch {
+                // The image is still on the clipboard, so nothing is lost.
+                queue.refuse("Couldn't keep the image on the clipboard: \(error.localizedDescription)")
+                return
+            }
+            guard hasCredentials(savingCaptures: [capture]) else { return }
+            queue.add(fileURL: capture)
+        }
     }
 
     /// Any file drag is accepted (non-media files are refused with a Last Error), but the icon
@@ -292,7 +342,8 @@ final class StatusController: NSObject, NSWindowDelegate, NSDraggingDestination,
     private func updatePopover(force: Bool = false) {
         guard (popover.isShown || force), !isSettingsMenuOpen else { return }
         content.update(entries: history.entries, isLoading: !history.hasLoaded && history.isFetching,
-                       problem: history.currentProblem, usage: usage.usage.line, lastError: queue.lastError)
+                       problem: history.currentProblem, usage: usage.usage.line, lastError: queue.lastError,
+                       canPaste: Self.pasteSource(in: .general) != .nothing)
         displayedError = queue.lastError
     }
 

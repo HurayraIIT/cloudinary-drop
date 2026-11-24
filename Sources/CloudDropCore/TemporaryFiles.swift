@@ -85,7 +85,10 @@ public enum TemporaryFiles: Sendable {
 
     /// Moves a Capture out of `TemporaryItems` into its own capture folder straight away, because macOS deletes it
     /// when the drag ends. Returns where it is now: where it was if it couldn't be moved or copied, while it lasts.
+    /// One already in a capture folder, such as pasted image data, stays where it is.
     public static func keep(capture fileURL: URL, in directory: URL = FileManager.default.temporaryDirectory) -> URL {
+        guard fileURL.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent != capturesFolderName
+        else { return fileURL }
         let folder = captureFolder(in: directory)
         let destination = folder.appendingPathComponent(fileURL.lastPathComponent)
         let fileManager = FileManager.default
