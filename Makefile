@@ -16,7 +16,7 @@ TEST_FLAGS     := -Xswiftc -F -Xswiftc $(TESTING_FW) \
                   -Xlinker -rpath -Xlinker $(TESTING_FW) \
                   -Xlinker -rpath -Xlinker $(TESTING_LIB)
 
-.PHONY: app test quit install uninstall clean
+.PHONY: app icon test quit install uninstall clean
 
 app:
 	swift build -c release --product $(APP_NAME)
@@ -24,7 +24,20 @@ app:
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp "$$(swift build -c release --show-bin-path)/$(APP_NAME)" $(APP)/Contents/MacOS/
 	cp Resources/Info.plist $(APP)/Contents/Info.plist
+	cp Resources/AppIcon.icns $(APP)/Contents/Resources/
 	codesign --force --sign - --identifier $(BUNDLE_ID) $(APP)
+
+# Regenerates the committed AppIcon.icns from AppIcon.svg. Only needed after editing the SVG.
+# WebKit renders it (NSImage's SVG support drops the shadows), then sips makes each size.
+icon:
+	rm -rf build/AppIcon.iconset
+	mkdir -p build/AppIcon.iconset
+	swift scripts/render-svg.swift Resources/AppIcon.svg build/AppIcon.png
+	for s in 16 32 128 256 512; do \
+		sips -z $$s $$s build/AppIcon.png --out build/AppIcon.iconset/icon_$${s}x$${s}.png >/dev/null; \
+		sips -z $$((s*2)) $$((s*2)) build/AppIcon.png --out build/AppIcon.iconset/icon_$${s}x$${s}@2x.png >/dev/null; \
+	done
+	iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
 
 # Fails if the tests fail or if no tests ran at all: with the wrong flags,
 # `swift test` silently runs zero Swift Testing tests and exits 0.

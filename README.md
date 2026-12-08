@@ -4,7 +4,7 @@ A tiny macOS menu bar app: **drop an image or video on the cloud icon and get a 
 
 It's built for one person, one Cloudinary account and two Macs. It isn't distributed or notarized, and it will never be on the App Store.
 
-- Native Swift + AppKit, about 540 KB installed, about 16 MB of memory when idle ([resource use](#resource-use))
+- Native Swift + AppKit, about 2 MB installed (nearly half of it the app icon), about 16 MB of memory when idle ([resource use](#resource-use))
 - No Dock icon; a menu bar popover and a one-time settings field
 - Uploads go straight from your Mac to Cloudinary, with no server in between
 
@@ -257,7 +257,7 @@ Measured on an M4 MacBook Pro running macOS 26.6.2 (2026-09-30), before the scro
 
 | | |
 |---|---|
-| App size | 544 KB (a 546 KB binary; the Swift runtime ships with macOS) |
+| App size | 544 KB (a 546 KB binary; the Swift runtime ships with macOS). The app icon, added later, is another 940 KB |
 | Memory, idle | about 16 MB after launch, including the first Link History fetch; about 30 MB after some use (opening the menu with its thumbnails, an upload) |
 | CPU, idle | 0.0%, with about 5 threads and no timers or polling; about 0.03 s of CPU a minute and 10–16 idle wakeups a minute |
 | Energy, idle | 0.0 in `top`'s power column, so it doesn't keep the Mac awake |
@@ -295,7 +295,9 @@ Sources/
                    Link History, Usage line, menu, settings window, Keychain, Launch at Login,
                    the Settings submenu (Open Share Links in Browser, Compress Videos)
 Tests/             Swift Testing unit tests for CloudDropCore
-Resources/         Info.plist (menu-bar-only, bundle id com.hurayraiit.clouddrop)
+Resources/         Info.plist (menu-bar-only, bundle id com.hurayraiit.clouddrop),
+                   AppIcon.svg and the AppIcon.icns built from it by `make icon`
+scripts/           render-svg.swift: renders the icon SVG with WebKit for `make icon`
 CONTEXT.md         Glossary: Drop, Paste, Media File, Capture, Size Limit, Upload, Share Link, …
 docs/adr/          Architecture decisions and what's deliberately out of scope
 ```

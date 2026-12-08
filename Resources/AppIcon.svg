@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="160" y1="120" x2="880" y2="920" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#49E6D2"/>
+      <stop offset="0.46" stop-color="#24B0E8"/>
+      <stop offset="1" stop-color="#1A4ED6"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx="0.30" cy="0.14" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Broad matte highlight on top, soft blue-gray only on the underside. -->
+    <radialGradient id="puff" cx="0.36" cy="0.26" r="0.64" fx="0.30" fy="0.14" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.22" stop-color="#FFFFFF"/>
+      <stop offset="0.48" stop-color="#E7F2F8"/>
+      <stop offset="0.74" stop-color="#CDDFED"/>
+      <stop offset="1" stop-color="#B7CEE2"/>
+    </radialGradient>
+    <radialGradient id="puffFront" cx="0.34" cy="0.24" r="0.66" fx="0.28" fy="0.12" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.26" stop-color="#FFFFFF"/>
+      <stop offset="0.52" stop-color="#EEF5FA"/>
+      <stop offset="0.76" stop-color="#D2E4F1"/>
+      <stop offset="1" stop-color="#B9D0E4"/>
+    </radialGradient>
+    <radialGradient id="puffLow" cx="0.40" cy="0.20" r="0.70" fx="0.34" fy="0.10" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#F2F7FB"/>
+      <stop offset="0.38" stop-color="#DDEAF4"/>
+      <stop offset="0.72" stop-color="#C9DCEC"/>
+      <stop offset="1" stop-color="#B4CCE1"/>
+    </radialGradient>
+    <linearGradient id="belly" x1="0.35" y1="0" x2="0.5" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#D0E2EF"/>
+      <stop offset="0.5" stop-color="#C2D6E8"/>
+      <stop offset="1" stop-color="#A9C4DA"/>
+    </linearGradient>
+
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7FEFF"/>
+      <stop offset="0.55" stop-color="#D7F3FB"/>
+      <stop offset="1" stop-color="#B5E6F6"/>
+    </linearGradient>
+    <linearGradient id="peakFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ED6E8"/>
+      <stop offset="1" stop-color="#5BB8D0"/>
+    </linearGradient>
+    <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A94B4"/>
+      <stop offset="1" stop-color="#08485E"/>
+    </linearGradient>
+
+    <clipPath id="squircle">
+      <rect x="100" y="100" width="824" height="824" rx="185"/>
+    </clipPath>
+
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="22"/>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect x="100" y="128" width="824" height="824" rx="185" fill="#062444" opacity="0.26" filter="url(#shadow)"/>
+
+  <g clip-path="url(#squircle)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#gloss)"/>
+
+    <ellipse cx="512" cy="792" rx="200" ry="18" fill="#062848" opacity="0.18" filter="url(#soft)"/>
+
+    <ellipse cx="512" cy="708" rx="248" ry="68" fill="url(#belly)"/>
+    <circle cx="268" cy="648" r="122" fill="url(#puffLow)"/>
+    <circle cx="758" cy="654" r="116" fill="url(#puffLow)"/>
+
+    <circle cx="300" cy="456" r="132" fill="url(#puff)"/>
+    <circle cx="730" cy="474" r="124" fill="url(#puff)"/>
+
+    <g transform="rotate(11 512 400)">
+      <rect x="326" y="250" width="396" height="348" rx="50" fill="#0C3A5C" opacity="0.20" filter="url(#soft)"/>
+      <rect x="314" y="226" width="396" height="348" rx="52" fill="#FFFFFF"/>
+      <svg x="362" y="274" width="300" height="252" viewBox="0 0 300 252" overflow="hidden">
+        <defs>
+          <clipPath id="pic">
+            <rect width="300" height="252" rx="20"/>
+          </clipPath>
+        </defs>
+        <g clip-path="url(#pic)">
+          <rect width="300" height="252" fill="url(#sky)"/>
+          <circle cx="74" cy="56" r="36" fill="#FFD34D"/>
+          <circle cx="60" cy="44" r="13" fill="#FFF6C8"/>
+          <path d="M0 252 L0 148 L70 96 L130 136 L198 82 L262 128 L300 94 L300 252 Z" fill="url(#peakFar)"/>
+          <path d="M0 252 L0 176 L72 116 L132 160 L194 108 L258 156 L300 128 L300 252 Z" fill="url(#peak)"/>
+        </g>
+      </svg>
+    </g>
+
+    <circle cx="418" cy="586" r="156" fill="url(#puffFront)"/>
+    <circle cx="614" cy="594" r="150" fill="url(#puffFront)"/>
+  </g>
+</svg>

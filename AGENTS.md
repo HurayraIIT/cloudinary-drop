@@ -101,8 +101,11 @@ Sources/
     KeychainStore.swift           Generic password; service com.hurayraiit.clouddrop, account CLOUDINARY_URL; saving updates it in place
     LoginItem.swift               SMAppService.mainApp; registers once on first launch (on by default)
 Tests/CloudDropCoreTests/         Swift Testing (`import Testing`, @Suite/@Test/#expect) for CloudDropCore only
-Resources/Info.plist              LSUIElement=true (no Dock icon), LSMinimumSystemVersion 26.0
-Makefile                          Build, bundle, sign, install, and the test wrapper
+Resources/Info.plist              LSUIElement=true (no Dock icon), LSMinimumSystemVersion 26.0, CFBundleIconFile AppIcon
+Resources/AppIcon.svg             The app icon's source (Finder, Launchpad, System Settings). Edit this, then run `make icon`
+Resources/AppIcon.icns            Generated from AppIcon.svg by `make icon` and committed, so `make app` needs no extra tools
+scripts/render-svg.swift          Renders the SVG with WebKit for `make icon`; NSImage's SVG support drops filters (the shadows)
+Makefile                          Build, bundle, sign, install, the test wrapper, and `make icon`
 ```
 
 **Put logic in `CloudDropCore` whenever you can,** and test it there. The `CloudDrop` target should stay thin AppKit glue.
